@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wohnen – Sortier-Mindmap</title>
+<style>
+:root{
+  --bg:#fbf8f4; --ink:#2f2724; --muted:#746963; --center:#463129;
+  --rose:#f5e3e6; --sand:#f7e9b8; --mint:#e0eee9; --bluebg:#e0edf3;
+  --sage:#e7efe2; --lav:#eee7f3; --accent:#b62b3c; --teal:#397f86;
+  --line:#bbaea7; --ok:#2e7d32; --bad:#b3261e; --shadow:0 9px 22px rgba(58,40,33,.09);
+
+  --der-bg:#e9f2ff; --der-bd:#5d8fcf; --der-tx:#244f86;
+  --das-bg:#edf8ea; --das-bd:#6fa45b; --das-tx:#3e6e2e;
+  --die-bg:#fdebec; --die-bd:#d56b74; --die-tx:#9a2832;
+  --neutral-bg:#fff; --neutral-bd:#d8cfca;
+
+  --floor-keller-bg:#d9efff; --floor-keller-bd:#4d98c8; --floor-keller-tx:#155d87;
+  --floor-eg-bg:#e2f5df; --floor-eg-bd:#72a766; --floor-eg-tx:#3c7334;
+  --floor-first-bg:#fff1b9; --floor-first-bd:#c7a13a; --floor-first-tx:#765b08;
+  --floor-second-bg:#ffe3c7; --floor-second-bd:#d79257; --floor-second-tx:#874d1f;
+  --floor-third-bg:#ece2fb; --floor-third-bd:#9471c2; --floor-third-tx:#5f3a8c;
+  --floor-dach-bg:#f9dce4; --floor-dach-bd:#c77a8f; --floor-dach-tx:#8c3d53;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}
+.page{max-width:1580px;margin:auto;padding:22px 24px 46px}
+h1{margin:0;font-size:50px;line-height:1;letter-spacing:-1px}
+.subtitle{margin:9px 0 17px;color:var(--muted);font-size:19px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:17px}
+button{
+  border:0;border-radius:999px;padding:9px 14px;background:var(--center);color:#fff;
+  font-weight:750;font-size:13.5px;cursor:pointer
+}
+button.secondary{background:#fff;color:var(--ink);border:1px solid #ddd3cc}
+button:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.25)}
+#score{color:var(--teal);font-size:13.5px;font-weight:750}
+
+.map{
+  margin-top:30px;
+  position:relative;min-height:940px;display:grid;
+  isolation:isolate;
+  grid-template-columns:minmax(360px,1fr) 280px minmax(360px,1fr);
+  grid-template-rows:repeat(3,1fr);gap:26px 72px;align-items:center;
+}
+.connector-layer{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.center-holder{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:405px;height:225px;display:flex;align-items:center;justify-content:center;
+  z-index:5;pointer-events:none;margin:0
+}
+.center{
+  width:405px;height:225px;border-radius:28px;background:var(--center);color:#fff;
+  box-shadow:0 14px 32px rgba(61,41,35,.18);display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:28px;margin:0
+}
+.center strong{font-size:25px;line-height:1.08;letter-spacing:.15px;font-weight:800}
+
+.branch{
+  position:relative;z-index:2;border-radius:19px;padding:15px;box-shadow:var(--shadow);
+  border:2px solid rgba(255,255,255,.84)
+}
+.lt{grid-column:1;grid-row:1;background:var(--rose)}
+.lm{grid-column:1;grid-row:2;background:var(--sand)}
+.lb{grid-column:1;grid-row:3;background:var(--mint)}
+.rt{grid-column:3;grid-row:1;background:var(--lav)}
+.rm{grid-column:3;grid-row:2;background:var(--sage)}
+.rb{grid-column:3;grid-row:3;background:var(--bluebg)}
+.branch h2{margin:0 0 10px;text-align:center;color:var(--accent);font-size:21px}
+.small-note{margin:-3px 0 9px;color:#675d57;text-align:center;font-size:12.5px}
+
+.location-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.location-card{background:rgba(255,255,255,.72);padding:18px 10px;border-radius:14px;text-align:center}
+.location-card b{display:block;margin-top:0;font-size:17px}
+
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.category{background:rgba(255,255,255,.58);border-radius:14px;padding:9px;border:1px solid rgba(70,50,40,.08)}
+.category h3{margin:0 0 8px;text-align:center;font-size:16.5px}
+
+.dropzone{
+  min-height:78px;border:2px dashed rgba(72,55,47,.24);border-radius:12px;padding:8px;background:rgba(255,255,255,.42);
+  display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start;cursor:pointer;transition:.16s
+}
+.dropzone:hover{border-color:var(--teal);background:rgba(255,255,255,.72)}
+.placeholder{font-size:12.3px;color:#867b75;font-style:italic;align-self:center}
+
+.chip{
+  display:inline-flex;align-items:center;padding:7px 10px;border-radius:10px;
+  border:1.5px solid var(--neutral-bd);background:var(--neutral-bg);
+  font-size:12.8px;font-weight:750;cursor:pointer;user-select:none;
+  box-shadow:0 2px 7px rgba(0,0,0,.04);transition:.15s
+}
+.chip .de-word{display:block;line-height:1.18}
+.chip .vi-meaning{
+  display:none;margin-top:2px;font-size:10.2px;font-weight:500;line-height:1.18;
+  opacity:.58;letter-spacing:0;white-space:normal
+}
+.chip.show-translation{flex-direction:column;align-items:flex-start}
+.chip.show-translation .vi-meaning{display:block}
+.chip:hover{transform:translateY(-1px)}
+.chip[draggable="true"]{cursor:grab}
+.chip.dragging{opacity:.48;transform:scale(.98)}
+.dropzone.dragover{border-color:var(--teal);background:rgba(231,248,248,.9);box-shadow:0 0 0 3px rgba(57,127,134,.12) inset}
+
+.chip.floor-keller,.fixed-floor.floor-keller{background:var(--floor-keller-bg);border-color:var(--floor-keller-bd);color:var(--floor-keller-tx)}
+.chip.floor-eg,.fixed-floor.floor-eg{background:var(--floor-eg-bg);border-color:var(--floor-eg-bd);color:var(--floor-eg-tx)}
+.chip.floor-first,.fixed-floor.floor-first{background:var(--floor-first-bg);border-color:var(--floor-first-bd);color:var(--floor-first-tx)}
+.chip.floor-second,.fixed-floor.floor-second{background:var(--floor-second-bg);border-color:var(--floor-second-bd);color:var(--floor-second-tx)}
+.chip.floor-third,.fixed-floor.floor-third{background:var(--floor-third-bg);border-color:var(--floor-third-bd);color:var(--floor-third-tx)}
+.chip.floor-dach,.fixed-floor.floor-dach{background:var(--floor-dach-bg);border-color:var(--floor-dach-bd);color:var(--floor-dach-tx)}
+
+.chip.article-der{background:var(--der-bg);border-color:var(--der-bd);color:var(--der-tx)}
+.chip.article-das{background:var(--das-bg);border-color:var(--das-bd);color:var(--das-tx)}
+.chip.article-die{background:var(--die-bg);border-color:var(--die-bd);color:var(--die-tx)}
+.chip.selected{outline:3px solid rgba(57,127,134,.22)}
+.chip.correct{box-shadow:0 0 0 2px var(--ok) inset}
+.chip.wrong{box-shadow:0 0 0 2px var(--bad) inset}
+
+textarea{
+  width:100%;min-height:46px;margin-top:9px;border:1px solid #d8cec8;border-radius:10px;padding:8px 10px;
+  background:rgba(255,255,255,.84);font:inherit;font-size:12.8px;resize:vertical
+}
+
+.exercise{margin-top:26px;background:#fff;padding:18px;border-radius:20px;box-shadow:var(--shadow)}
+.exercise h2{margin:0 0 5px;font-size:23px}
+.exercise p{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+.wordbank{
+  min-height:105px;padding:12px;border-radius:14px;background:#f7f3f0;
+  display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start
+}
+.pickup-box{
+  margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff8ef;border:1px dashed #d6c8b9;
+  font-size:13px;color:#725f56
+}
+.pickup-box b{color:var(--accent)}
+
+
+details.hinweis{
+  margin-top:12px;background:#f1f7f7;border-radius:12px;padding:9px 11px;border:1px solid #d6e8e8
+}
+details.hinweis summary{
+  cursor:pointer;font-size:13.5px;font-weight:800;color:var(--teal)
+}
+details.hinweis .vn{
+  margin-top:8px;font-size:13px;line-height:1.5;color:#49433f
+}
+
+.custom{margin-top:11px;display:grid;grid-template-columns:1fr 1fr 215px auto;gap:8px}
+input,select{border:1px solid #d8cec8;border-radius:10px;padding:9px 10px;background:#fff;font:inherit;font-size:13.5px}
+
+
+.heading-row{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin-bottom:10px;
+  flex-wrap:wrap;
+}
+.heading-row h2{
+  margin:0;
+}
+details.title-hint{
+  margin:0;
+  position:relative;
+}
+details.title-hint summary{
+  list-style:none;
+  cursor:pointer;
+  font-size:11.5px;
+  font-weight:800;
+  color:var(--teal);
+  background:rgba(255,255,255,.72);
+  border:1px solid rgba(57,127,134,.25);
+  border-radius:999px;
+  padding:4px 8px;
+}
+details.title-hint summary::-webkit-details-marker{display:none}
+details.title-hint[open] .hint-pop{
+  display:block;
+}
+.hint-pop{
+  margin-top:6px;
+  background:#fff;
+  color:#4a433f;
+  border:1px solid #ddd4ce;
+  border-radius:9px;
+  padding:6px 8px;
+  font-size:12px;
+  line-height:1.35;
+  box-shadow:0 4px 12px rgba(0,0,0,.06);
+  min-width:120px;
+  text-align:center;
+}
+
+
+
+.floor-task{
+  margin:-2px 0 10px;
+  text-align:center;
+  color:#655b55;
+  font-size:12.5px;
+}
+.house-scene{
+  width:min(390px,96%);
+  margin:18px auto 6px;
+  position:relative;
+  padding-top:52px;
+}
+.house-body{
+  position:relative;
+  width:230px;
+  margin:0 auto;
+  background:#c9c9c9;
+  border:2px solid #a8a8a8;
+  padding:10px 10px 12px;
+  box-shadow:0 5px 14px rgba(0,0,0,.08);
+  z-index:2;
+}
+.roof{
+  position:absolute;
+  left:50%;
+  top:4px;
+  width:0;
+  height:0;
+  transform:translateX(-50%);
+  border-left:140px solid transparent;
+  border-right:140px solid transparent;
+  border-bottom:82px solid #a6964d;
+  z-index:1;
+}
+.roof::after{
+  content:"";
+  position:absolute;
+  left:-126px;
+  top:9px;
+  border-left:126px solid transparent;
+  border-right:126px solid transparent;
+  border-bottom:71px solid #f5f0d3;
+}
+.floor-slot{
+  position:relative;
+  z-index:2;
+  min-height:50px;
+  margin:0 0 8px;
+  padding:6px 8px;
+  border-radius:4px;
+  background:#fff;
+  border:1.5px solid #aeb7be;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+.floor-slot.dropzone{
+  border:2px dashed #b1bcc2;
+  cursor:pointer;
+}
+.floor-slot .placeholder{
+  width:100%;
+  text-align:center;
+  font-size:18px;
+  font-style:normal;
+  color:#aaa09a;
+}
+.floor-slot .chip{
+  width:100%;
+  justify-content:center;
+  border-radius:6px;
+  box-shadow:none;
+}
+.floor-slot .chip.show-translation{align-items:center;text-align:center}
+.floor-slot .chip .vi-meaning{width:100%;text-align:center}
+.fixed-floor .vi-meaning{display:none;margin-top:2px;font-size:10.2px;font-weight:500;line-height:1.18;opacity:.58}
+.fixed-floor.show-translation{flex-direction:column}
+.fixed-floor.show-translation .vi-meaning{display:block}
+.fixed-floor{
+  font-size:15px;
+  font-weight:800;
+  color:#2f2724;
+  background:#fff8e6;
+  border:2px solid #d6bb68;
+}
+.fixed-floor.article-der{background:var(--der-bg);border-color:var(--der-bd);color:var(--der-tx)}
+.fixed-floor.article-das{background:var(--das-bg);border-color:var(--das-bd);color:var(--das-tx)}
+.fixed-floor.article-die{background:var(--die-bg);border-color:var(--die-bd);color:var(--die-tx)}
+.ground-line{
+  position:relative;
+  width:min(360px,100%);
+  height:8px;
+  margin:0 auto;
+  background:#7c6046;
+  border-radius:999px;
+  z-index:3;
+}
+.ground-label{
+  text-align:center;
+  font-size:11.5px;
+  color:#736861;
+  margin:4px 0 8px;
+}
+.basement-wrap{
+  position:relative;
+  width:230px;
+  margin:0 auto;
+  padding:8px 10px 10px;
+  background:linear-gradient(180deg,#8c684d 0%, #7b563f 45%, #694733 100%);
+  border-left:2px solid #a8a8a8;
+  border-right:2px solid #a8a8a8;
+  border-bottom:2px solid #a8a8a8;
+  box-shadow:0 5px 14px rgba(0,0,0,.05);
+}
+.basement-wrap::before{
+  content:"unter der Erde (dưới mặt đất)";
+  position:absolute;
+  left:50%;
+  top:-2px;
+  transform:translate(-50%,-100%);
+  background:#f7f1df;
+  color:#69574d;
+  border:1px solid #dbcfa8;
+  border-radius:999px;
+  padding:3px 10px;
+  font-size:11.5px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.basement{
+  background:#f6f0ea;
+  border:2px dashed #9b8577;
+  margin-bottom:0;
+}
+
+@media(max-width:1180px){
+  .map{display:flex;flex-direction:column;min-height:auto;gap:20px}
+  .lt,.lm,.lb,.rt,.rm,.rb{position:relative;left:auto;top:auto;transform:none;width:auto;height:auto}
+  .center-holder{position:relative;left:auto;top:auto;transform:none;width:100%;height:auto;margin:0 auto 2px;order:-1}
+  .center{width:min(405px,100%);height:190px}
+  .center strong{font-size:23px}
+  .connector-layer{display:none}
+}
+@media(max-width:650px){
+  .page{padding:17px 13px 32px}h1{font-size:39px}.subtitle{font-size:16.5px}
+  .twocol,.location-grid,.custom{grid-template-columns:1fr}
+}
+
+
+/* PDF-inspired screen polish: preserve all exercise behavior while bringing the
+   on-screen form closer to the clean answer-sheet aesthetic. */
+@media screen{
+  html{background:#eee8e3}
+  body{
+    min-height:100vh;
+    padding:24px 16px 42px;
+    background:
+      radial-gradient(circle at 18% 0%,rgba(255,255,255,.9),transparent 34%),
+      #eee8e3;
+  }
+  .page{
+    max-width:1540px;
+    margin:auto;
+    padding:30px 32px 40px;
+    background:#fbf8f4;
+    border:1px solid rgba(117,97,86,.12);
+    border-radius:22px;
+    box-shadow:0 22px 55px rgba(71,49,39,.12);
+  }
+  .sheet-header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:24px;
+    margin-bottom:14px;
+  }
+  .sheet-title{min-width:0}
+  h1{
+    margin:0;
+    font-size:32px;
+    line-height:1.08;
+    letter-spacing:-.65px;
+    color:#2f2926;
+  }
+  .subtitle{
+    margin:6px 0 0;
+    font-size:14px;
+    line-height:1.35;
+    color:#7b716b;
+  }
+  .sheet-badge{
+    flex:0 0 auto;
+    margin-top:2px;
+    padding:9px 16px;
+    border:1px solid #ded5cf;
+    border-radius:999px;
+    background:rgba(255,255,255,.82);
+    color:#695f59;
+    font-size:12.5px;
+    font-weight:800;
+    box-shadow:0 3px 10px rgba(70,49,40,.04);
+  }
+  .toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin:0 0 16px;
+    padding:10px 11px;
+    border:1px solid #e6ddd7;
+    border-radius:16px;
+    background:rgba(255,255,255,.76);
+    box-shadow:0 5px 16px rgba(73,51,42,.055);
+  }
+  button{
+    min-height:36px;
+    padding:8px 14px;
+    border-radius:999px;
+    box-shadow:0 2px 5px rgba(61,42,34,.08);
+    transition:transform .14s ease,box-shadow .14s ease,filter .14s ease;
+  }
+  button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 12px rgba(61,42,34,.12)}
+  button:active:not(:disabled){transform:translateY(0)}
+  button.secondary{background:#fffdfb;border-color:#ddd3cc}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+    outline:3px solid rgba(57,127,134,.2);
+    outline-offset:2px;
+  }
+  #score{margin-left:3px}
+  .exercise{
+    margin-top:0;
+    padding:16px;
+    border:1px solid #e7ddd7;
+    border-radius:18px;
+    background:rgba(255,255,255,.86);
+    box-shadow:0 7px 20px rgba(71,49,39,.06);
+  }
+  .exercise h2{font-size:20px;letter-spacing:-.2px}
+  .exercise p{margin-bottom:10px}
+  .wordbank{
+    min-height:96px;
+    padding:11px;
+    border:1px solid #ece2dc;
+    background:#f8f3ef;
+  }
+  .pickup-box{background:#fff9f2;border-color:#ddcfbf}
+  .custom{margin-top:10px}
+  input,select{
+    min-height:39px;
+    border-color:#ddd2cb;
+    background:#fffdfb;
+  }
+  .map{
+    margin-top:24px;
+    padding:14px 0 4px;
+    border-top:1px solid rgba(141,119,108,.1);
+  }
+  .connector-layer{display:none}
+  .branch{
+    border:1.5px solid rgba(255,255,255,.92);
+    border-radius:17px;
+    box-shadow:0 6px 18px rgba(69,48,39,.055);
+  }
+  .branch h2{font-size:18px}
+  .location-card,.category,.dropzone{box-shadow:inset 0 0 0 1px rgba(83,65,55,.035)}
+  .location-card{background:rgba(255,255,255,.78)}
+  .category{background:rgba(255,255,255,.63)}
+  .dropzone{background:rgba(255,255,255,.58)}
+  .center{
+    border:1px solid rgba(80,55,46,.08);
+    box-shadow:0 9px 22px rgba(61,41,35,.14);
+  }
+}
+
+@media screen and (min-width:1181px){
+  .map{
+    min-height:0;
+    display:grid;
+    grid-template-columns:minmax(400px,1fr) 210px minmax(400px,1fr);
+    grid-template-rows:auto auto minmax(520px,1fr);
+    gap:18px 44px;
+    align-items:start;
+  }
+  .lt,.lm,.lb,.rt,.rm,.rb{width:auto;height:auto;align-self:start}
+  .lb{align-self:stretch}
+  .center-holder{
+    position:relative;
+    left:auto;
+    top:auto;
+    transform:none;
+    grid-column:2;
+    grid-row:1 / span 2;
+    align-self:center;
+    justify-self:center;
+    width:198px;
+    height:86px;
+  }
+  .center{
+    width:198px;
+    height:86px;
+    border-radius:20px;
+    padding:14px 16px;
+  }
+  .center strong{font-size:18px;letter-spacing:.1px}
+  .house-scene{width:min(310px,94%);margin:12px auto 4px;padding-top:40px}
+  .house-body{width:184px;padding:7px 7px 8px}
+  .roof{top:3px;border-left-width:112px;border-right-width:112px;border-bottom-width:64px}
+  .roof::after{left:-101px;top:7px;border-left-width:101px;border-right-width:101px;border-bottom-width:55px}
+  .floor-slot{min-height:39px;margin-bottom:5px;padding:4px 5px}
+  .floor-slot .placeholder{font-size:14px}
+  .floor-slot .chip{font-size:10.5px;padding:4px 5px}
+  .fixed-floor{font-size:11.5px}
+  .ground-line{width:250px;height:5px}
+  .ground-label{font-size:9.5px;margin:3px 0 6px}
+  .basement-wrap{width:184px;padding:6px 7px 7px}
+  .basement-wrap::before{font-size:8.5px;padding:2px 6px}
+}
+
+@media screen and (max-width:1180px){
+  body{padding:16px 10px 28px}
+  .page{padding:22px 20px 30px;border-radius:18px}
+  .sheet-header{gap:16px}
+  h1{font-size:29px}
+  .sheet-badge{padding:8px 13px}
+}
+
+@media screen and (max-width:650px){
+  body{padding:0;background:#fbf8f4}
+  .page{padding:18px 13px 28px;border:0;border-radius:0;box-shadow:none}
+  .sheet-header{align-items:flex-start;gap:10px}
+  h1{font-size:26px;letter-spacing:-.45px}
+  .subtitle{font-size:13px}
+  .sheet-badge{font-size:11px;padding:7px 10px}
+  .toolbar{padding:8px;border-radius:14px}
+  .toolbar button{flex:1 1 auto}
+  .exercise{padding:13px}
+}
+
+
+.example-box{
+  margin-top:10px;padding:10px 11px;border-radius:12px;
+  background:rgba(255,255,255,.78);border:1px solid rgba(70,50,40,.10);
+}
+.example-title{font-size:12px;font-weight:850;color:var(--teal);margin-bottom:5px}
+.example-row{font-size:12.4px;line-height:1.38;margin:4px 0;color:#403936}
+.example-row .vi{display:block;margin-top:1px;font-size:10.7px;color:#786d67;font-weight:500}
+
+@media print{
+  .article-legend{display:none!important}
+  .example-box{margin-top:5px;padding:5px 6px;border-radius:8px;background:rgba(255,255,255,.82)}
+  .example-title{font-size:8.3px;margin-bottom:2px}
+  .example-row{font-size:8.4px;line-height:1.18;margin:2px 0}
+  .example-row .vi{font-size:6.8px;line-height:1.12}
+  .sheet-badge{display:none!important}
+  .sheet-header{display:block}
+  @page{size:A3 landscape;margin:7mm}
+  html,body{background:#fff!important;width:100%;height:auto}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact;color:var(--ink)}
+  .page{max-width:none;width:100%;margin:0;padding:0;overflow:visible}
+  h1{font-size:27px;line-height:1;margin:0 0 1.5mm;letter-spacing:-.4px}
+  .subtitle{font-size:11.5px;line-height:1.25;margin:0 0 3mm;color:#6d625c}
+  .toolbar,.exercise{display:none!important}
+  .map{
+    display:grid!important;position:relative;margin:0;min-height:250mm;height:250mm;
+    grid-template-columns:minmax(305px,1fr) 220px minmax(305px,1fr);
+    grid-template-rows:repeat(3,minmax(0,1fr));gap:10px 40px;
+    align-items:center;page-break-inside:avoid;break-inside:avoid;overflow:hidden
+  }
+  .lt,.lm,.lb,.rt,.rm,.rb{position:relative;left:auto;top:auto;transform:none;width:auto;height:auto}
+  .connector-layer{display:block!important;opacity:.8}
+  .center-holder{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:285px;height:150px;margin:0;order:initial
+  }
+  .center{width:285px;height:150px;border-radius:23px;box-shadow:none;padding:18px}
+  .center strong{font-size:21px;letter-spacing:.1px}
+  .branch{box-shadow:none;break-inside:avoid;padding:9px 10px;border-radius:15px}
+  .branch h2{font-size:16px;margin-bottom:7px}
+  .heading-row{margin-bottom:7px}
+  .twocol,.location-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .location-card{padding:9px 7px;border-radius:10px}
+  .location-card b{font-size:13px}
+  .category{padding:7px;border-radius:10px}
+  .category h3{font-size:13px;margin-bottom:5px}
+  .dropzone{min-height:47px;padding:6px;gap:5px;border-radius:9px;background:rgba(255,255,255,.7)}
+  .chip{padding:5px 7px;border-radius:8px;font-size:10.5px;box-shadow:none}
+  .chip .vi-meaning{font-size:8px;line-height:1.1}
+  .pickup-box{display:none!important}
+  textarea{display:none!important}
+  details.title-hint,details.hinweis{display:none!important}
+  .house-scene{width:205px;margin:0 auto;padding-top:25px;transform:none}
+  .house-body{width:148px;padding:4px 4px 5px;box-shadow:none}
+  .roof{top:0;border-left-width:88px;border-right-width:88px;border-bottom-width:49px}
+  .roof::after{left:-79px;top:5px;border-left-width:79px;border-right-width:79px;border-bottom-width:42px}
+  .floor-task{font-size:8.5px;margin-bottom:3px}
+  .floor-slot{min-height:27px;margin-bottom:3px;padding:2px 3px}
+  .floor-slot .placeholder{font-size:10px}
+  .floor-slot .chip{font-size:8px;padding:2px 3px}
+  .floor-slot .chip .vi-meaning{font-size:6.3px}
+  .fixed-floor{font-size:8.7px}
+  .ground-line{width:190px;height:4px}
+  .ground-label{font-size:7.5px;margin:2px 0 5px}
+  .basement-wrap{width:148px;padding:4px 4px 5px;box-shadow:none}
+  .basement-wrap::before{font-size:6.5px;padding:1px 5px}
+}
+
+
+
+/* PDF-like interactive desktop layout: 5 balanced branches around the center node. */
+.center-holder{flex-direction:column;gap:10px}
+.article-legend{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  color:#82766f;font-size:10.5px;line-height:1.2;white-space:nowrap
+}
+.article-legend span{display:inline-flex;align-items:center;gap:4px}
+.legend-label{margin-right:1px}
+.legend-dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1.5px solid}
+.der-dot{background:var(--der-bg);border-color:var(--der-bd)}
+.das-dot{background:var(--das-bg);border-color:var(--das-bd)}
+.die-dot{background:var(--die-bg);border-color:var(--die-bd)}
+
+@media screen and (min-width:1181px){
+  .map{
+    position:relative;
+    display:grid;
+    isolation:isolate;
+    min-height:860px;
+    max-width:1290px;
+    margin:0 auto;
+    grid-template-columns:minmax(320px,1fr) 250px minmax(320px,1fr);
+    grid-template-rows:minmax(235px,auto) minmax(220px,auto) minmax(270px,auto);
+    gap:18px 48px;
+    align-items:stretch;
+    padding:14px 0 8px;
+    overflow:visible;
+  }
+
+  .lt{grid-column:1;grid-row:1;align-self:stretch}
+  .lb{grid-column:1;grid-row:2 / span 2;align-self:stretch}
+  .rt{grid-column:3;grid-row:1;align-self:stretch}
+  .rm{grid-column:3;grid-row:2;align-self:stretch}
+  .rb{grid-column:3;grid-row:3;align-self:stretch}
+
+  .connector-layer{
+    display:block!important;
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    z-index:1;
+    overflow:visible;
+    opacity:.9;
+    pointer-events:none;
+  }
+  .connector-layer line{
+    stroke:var(--line);
+    stroke-width:4;
+    stroke-linecap:round;
+    vector-effect:non-scaling-stroke;
+  }
+
+  .center-holder{
+    position:relative;
+    grid-column:2;
+    grid-row:2;
+    align-self:center;
+    justify-self:center;
+    width:250px;
+    height:auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    z-index:4;
+    pointer-events:none;
+    left:auto;
+    top:auto;
+    transform:none;
+    margin:0;
+  }
+  .center{
+    width:250px;
+    height:132px;
+    border-radius:22px;
+    padding:18px;
+    box-shadow:0 10px 24px rgba(61,41,35,.15);
+  }
+  .center strong{font-size:19px;letter-spacing:.05px}
+
+  .branch{
+    position:relative;
+    z-index:2;
+    padding:14px;
+    border-radius:20px;
+    border:1.5px solid rgba(88,69,60,.12);
+    box-shadow:0 8px 20px rgba(69,48,39,.055);
+  }
+  .branch h2{font-size:18px;margin:0}
+  .heading-row{margin-bottom:9px}
+  .location-card{padding:10px 9px;border-radius:10px}
+  .location-card b{font-size:13.2px}
+  .category{padding:8px;border-radius:11px}
+  .category h3{font-size:13.2px;margin-bottom:5px}
+  .dropzone{min-height:58px;padding:6px;gap:5px;border-radius:9px}
+  textarea{min-height:40px;margin-top:7px}
+
+  /* Make the Stockwerke branch use the same clean horizontal-slot look as the PDF. */
+  .lb .house-scene{width:min(90%,400px);margin:6px auto 4px;padding-top:0}
+  .lb .roof,.lb .ground-line,.lb .ground-label,.lb .basement-wrap::before{display:none}
+  .lb .house-body{
+    width:100%;margin:0;padding:0;background:transparent;border:0;box-shadow:none
+  }
+  .lb .floor-slot{
+    min-height:39px;margin:0 0 6px;padding:4px 7px;border-radius:9px;
+    background:rgba(255,255,255,.86);border:1.5px solid #d4b760
+  }
+  .lb .floor-slot.dropzone{border-style:solid}
+  .lb .floor-slot .placeholder{font-size:13px}
+  .lb .floor-slot .chip{font-size:11.2px;padding:5px 6px}
+  .lb .fixed-floor{font-size:12px}
+  .lb .basement-wrap{
+    width:100%;margin:0;padding:0;background:transparent;border:0;box-shadow:none
+  }
+  .lb .basement{margin:0;background:#f2e9e3;border-color:#a88e80}
+
+  .example-box{margin-top:8px;padding:8px 9px}
+  .example-title{font-size:11px}
+  .example-row{font-size:11.2px;line-height:1.28}
+  .example-row .vi{font-size:9.6px}
+}
+
+@media screen and (max-width:1180px){
+  .article-legend{margin-top:8px;font-size:10px}
+}
+
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="sheet-header">
+    <div class="sheet-title">
+      <h1>Mindmap – Wohnen</h1>
+      <div class="subtitle">5 Themen · Wortschatz · Beispielsätze · interaktive Sortierübung</div>
+    </div>
+    <div class="sheet-badge" aria-label="Interaktive Übung">5 Teile · Interaktive Übung</div>
+  </div>
+
+  <div class="toolbar">
+    <button id="checkBtn">Prüfen</button>
+    <button class="secondary" id="helpBtn" title="Ausgewähltes Wort – sonst ein Wort aus der Wortbank – richtig einordnen">Hilfe: 1 Wort einordnen</button>
+    <button class="secondary" id="printBtn" title="Im Druckdialog „Als PDF speichern“ wählen">Mindmap als PDF / Drucken</button>
+    <button class="secondary" id="resetBtn">Zurücksetzen</button>
+    <span id="score"></span>
+  </div>
+<section class="exercise">
+    <h2>Wortbank</h2>
+    <p><b>Wörter ziehen &amp; ablegen</b></p>
+<div id="bank" class="wordbank"></div>
+    <div class="pickup-box" id="pickupBox">Ausgewählt: <b>kein Wort</b></div>
+
+    <details class="hinweis">
+      <summary>Hinweis öffnen / schließen</summary>
+      <div class="vn">
+        <b>Nhiệm vụ:</b> Kéo-thả từ vào ô phù hợp, hoặc bấm chọn từ rồi bấm ô đích. Nếu quá khó, dùng nút <b>Hilfe: 1 Wort einordnen</b> để hệ thống xếp đúng một từ. Sau khi xếp xong, viết một câu cho mỗi nhánh.
+      </div>
+    </details>
+
+    <div class="custom">
+      <input id="ownWord" placeholder="Eigenes Wort hinzufügen">
+      <input id="ownVi" placeholder="Nghĩa tiếng Việt">
+      <select id="ownZone">
+        <option value="wohnung">1. Wo? + Wohnform → die Wohnung</option>
+        <option value="haus">1. Wo? + Wohnform → das Haus</option>
+        <option value="stockwerke">2. Stockwerke</option>
+        <option value="raeume">3. Räume</option>
+        <option value="aussen">3. Außenbereiche</option>
+        <option value="moebel">4. Möbel</option>
+        <option value="meinung">5. Meinung</option>
+      </select>
+      <button id="addBtn">Wort hinzufügen</button>
+    </div>
+</section>
+
+<section class="map">
+    <svg class="connector-layer" aria-hidden="true">
+      <g fill="none" stroke="var(--line)" stroke-width="4" stroke-linecap="round">
+        <line data-target="lt"/>
+        <line data-target="lb"/>
+        <line data-target="rt"/>
+        <line data-target="rm"/>
+        <line data-target="rb"/>
+      </g>
+    </svg>
+
+    <div class="center-holder" aria-label="Wohnen">
+      <div class="center"><strong>WOHNEN</strong></div>
+      <div class="article-legend" aria-label="Artikel-Farben">
+        <span class="legend-label">Artikel-Farben:</span>
+        <span><i class="legend-dot der-dot"></i>der</span>
+        <span><i class="legend-dot das-dot"></i>das</span>
+        <span><i class="legend-dot die-dot"></i>die</span>
+      </div>
+    </div>
+
+    <article class="branch lt">
+      <div class="heading-row"><h2>1. Wo? + Wohnform</h2><details class="title-hint"><summary>Hinweis</summary><div class="hint-pop">Wo wohne ich? Welche Wohnform wünsche ich mir?</div></details></div>
+      <div class="location-grid">
+        <div class="location-card"><b>in der Stadt</b></div>
+        <div class="location-card"><b>auf dem Land</b></div>
+      </div>
+      <div class="twocol" style="margin-top:10px">
+        <div class="category">
+          <h3>die Wohnung</h3>
+          <div class="dropzone" data-zone="wohnung"><span class="placeholder">Wohnform hier einordnen</span></div>
+        </div>
+        <div class="category">
+          <h3>das Haus</h3>
+          <div class="dropzone" data-zone="haus"><span class="placeholder">Hausform hier einordnen</span></div>
+        </div>
+      </div>
+      <div class="example-box">
+        <div class="example-title">Beispiele</div>
+        <div class="example-row"><b>Ich wohne in der Stadt.</b><span class="vi">Tôi sống ở thành phố.</span></div>
+        <div class="example-row"><b>Ich wohne gern in einem Penthouse.</b><span class="vi">Tôi thích sống trong một căn penthouse.</span></div>
+      </div>
+      <textarea placeholder="Ich wohne in ... / Meine Wohnung ist ..."></textarea>
+    </article>
+
+    <article class="branch lb">
+      <div class="heading-row"><h2>2. Stockwerke</h2><details class="title-hint"><summary>Hinweis</summary><div class="hint-pop">der Stock, die Stockwerke: tầng</div></details></div>
+      <div class="house-scene">
+        <div class="roof"></div>
+        <div class="house-body">
+          <div class="floor-slot dropzone" data-zone="stockwerke" data-answer="im Dachgeschoss"><span class="placeholder">?</span></div>
+          <div class="floor-slot dropzone" data-zone="stockwerke" data-answer="im dritten Stock"><span class="placeholder">?</span></div>
+          <div class="floor-slot dropzone" data-zone="stockwerke" data-answer="im zweiten Stock"><span class="placeholder">?</span></div>
+          <div class="floor-slot fixed-floor article-der" id="firstFloorFixed"><span class="de-word">im ersten Stock</span><span class="vi-meaning">ở tầng một</span></div>
+          <div class="floor-slot dropzone" data-zone="stockwerke" data-answer="im Erdgeschoss"><span class="placeholder">?</span></div>
+        </div>
+        <div class="ground-line"></div>
+        <div class="ground-label">Boden / mặt đất</div>
+        <div class="basement-wrap"><div class="floor-slot basement dropzone" data-zone="stockwerke" data-answer="im Keller"><span class="placeholder">?</span></div></div>
+      </div>
+      <div class="example-box">
+        <div class="example-title">Beispiele</div>
+        <div class="example-row"><b>Die Wohnung liegt im zweiten Stock.</b><span class="vi">Căn hộ nằm ở tầng hai.</span></div>
+        <div class="example-row"><b>Mein Haus hat drei Stockwerke.</b><span class="vi">Nhà tôi có ba tầng.</span></div>
+      </div>
+      <textarea placeholder="Die Wohnung liegt ... / Mein Haus hat ..."></textarea>
+    </article>
+
+    <article class="branch rb">
+      <div class="heading-row"><h2>3. Räume + Außenbereiche</h2><details class="title-hint"><summary>Hinweis</summary><div class="hint-pop">der Raum, Räume: phòng · der Außenbereich, -e: khu vực bên ngoài</div></details></div>
+      <div class="twocol">
+        <div class="category">
+          <h3>Räume</h3>
+          <div class="dropzone" data-zone="raeume"><span class="placeholder">Räume hier einordnen</span></div>
+        </div>
+        <div class="category">
+          <h3>Außenbereiche</h3>
+          <div class="dropzone" data-zone="aussen"><span class="placeholder">Außenbereiche hier einordnen</span></div>
+        </div>
+      </div>
+      <div class="example-box">
+        <div class="example-title">Beispiele</div>
+        <div class="example-row"><b>Meine Wohnung hat ein Wohnzimmer, ein Kinderzimmer und ein Arbeitszimmer.</b><span class="vi">Căn hộ của tôi có phòng khách, phòng trẻ em và phòng làm việc.</span></div>
+        <div class="example-row"><b>Es gibt auch einen Balkon und einen Garten.</b><span class="vi">Ngoài ra còn có ban công và khu vườn.</span></div>
+      </div>
+      <textarea placeholder="Die Wohnung hat ... / Es gibt ..."></textarea>
+    </article>
+
+    <article class="branch rm">
+      <div class="heading-row"><h2>4. Möbel</h2><details class="title-hint"><summary>Hinweis</summary><div class="hint-pop">das Möbel, -: đồ nội thất</div></details></div>
+      <div class="dropzone" data-zone="moebel"><span class="placeholder">Möbel hier einordnen</span></div>
+      <div class="example-box">
+        <div class="example-title">Beispiele</div>
+        <div class="example-row"><b>Im Wohnzimmer gibt es ein Sofa, einen Tisch und eine Lampe.</b><span class="vi">Trong phòng khách có ghế sofa, một cái bàn và một cái đèn.</span></div>
+        <div class="example-row"><b>Im Schlafzimmer stehen ein Bett und ein Schrank.</b><span class="vi">Trong phòng ngủ có một chiếc giường và một cái tủ.</span></div>
+      </div>
+      <textarea placeholder="Im Wohnzimmer gibt es ..."></textarea>
+    </article>
+
+    <article class="branch rt">
+      <div class="heading-row"><h2>5. Meinung</h2><details class="title-hint"><summary>Hinweis</summary><div class="hint-pop">die Meinung, -en: nhận xét về nơi ở</div></details></div>
+      <div class="dropzone" data-zone="meinung"><span class="placeholder">Adjektive hier einordnen</span></div>
+      <div class="example-box">
+        <div class="example-title">Beispiele</div>
+        <div class="example-row"><b>Ich finde die Wohnung hell, modern und gemütlich.</b><span class="vi">Tôi thấy căn hộ sáng, hiện đại và ấm cúng.</span></div>
+        <div class="example-row"><b>Sie ist geräumig und gut ausgestattet.</b><span class="vi">Căn hộ rộng rãi và được trang bị đầy đủ.</span></div>
+      </div>
+      <textarea placeholder="Ich finde die Wohnung ..."></textarea>
+    </article>
+  </section>
+
+</div>
+
+<script>
+const vocab = [
+  ["die Wohngemeinschaft (WG)","wohnung","căn hộ ở ghép"],
+  ["das Penthouse","wohnung","căn hộ penthouse"],
+  ["das Reihenhaus","haus","nhà liền kề"],
+  ["das Fachwerkhaus","haus","nhà khung gỗ"],
+
+  ["im Keller","stockwerke","ở tầng hầm"],
+  ["im Erdgeschoss","stockwerke","ở tầng trệt"],
+  ["im zweiten Stock","stockwerke","ở tầng hai"],
+  ["im dritten Stock","stockwerke","ở tầng ba"],
+  ["im Dachgeschoss","stockwerke","ở tầng áp mái"],
+
+  ["das Wohnzimmer","raeume","phòng khách"],
+  ["das Schlafzimmer","raeume","phòng ngủ"],
+  ["das Kinderzimmer","raeume","phòng trẻ em"],
+  ["das Arbeitszimmer","raeume","phòng làm việc"],
+  ["die Küche","raeume","phòng bếp"],
+  ["das Bad / das Badezimmer","raeume","phòng tắm"],
+
+  ["die Garage","aussen","ga-ra"],
+  ["der Balkon","aussen","ban công"],
+  ["der Garten","aussen","khu vườn"],
+  ["die Terrasse","aussen","sân hiên"],
+
+  ["das Sofa","moebel","ghế sofa"],
+  ["der Sessel","moebel","ghế bành"],
+  ["der Teppich","moebel","thảm"],
+  ["der Fernseher","moebel","tivi"],
+  ["der Tisch","moebel","bàn"],
+  ["der Stuhl","moebel","ghế"],
+  ["die Lampe","moebel","đèn"],
+  ["das Bett","moebel","giường"],
+  ["der Schrank","moebel","tủ"],
+  ["der Kühlschrank","moebel","tủ lạnh"],
+  ["der Herd","moebel","bếp nấu"],
+
+  ["hell","meinung","sáng"],
+  ["dunkel","meinung","tối"],
+  ["schön","meinung","đẹp"],
+  ["hässlich","meinung","xấu"],
+  ["groß","meinung","lớn / rộng"],
+  ["klein","meinung","nhỏ"],
+  ["alt","meinung","cũ"],
+  ["neu","meinung","mới"],
+  ["lang","meinung","dài"],
+  ["kurz","meinung","ngắn"],
+  ["modern","meinung","hiện đại"],
+  ["altmodisch","meinung","lỗi thời"],
+  ["teuer","meinung","đắt"],
+  ["billig","meinung","rẻ"],
+  ["gut ausgestattet","meinung","được trang bị đầy đủ"],
+  ["möbliert","meinung","có sẵn nội thất"],
+  ["gemütlich","meinung","ấm cúng"],
+  ["geräumig","meinung","rộng rãi"]
+];
+
+const bank = document.getElementById("bank");
+const pickupBox = document.getElementById("pickupBox");
+let selected = null;
+let seq = 0;
+const HELP_LIMIT = 5;
+let helpUsed = 0;
+
+function articleClass(text){
+  if(text.startsWith("der ")) return "article-der";
+  if(text.startsWith("das ")) return "article-das";
+  if(text.startsWith("die ")) return "article-die";
+  return "";
+}
+
+function floorClass(text){
+  // Cụm chỉ tầng lấy màu theo giống của danh từ chính:
+  // der Keller / der Stock -> xanh lam; das Erdgeschoss / das Dachgeschoss -> xanh lá.
+  const map = {
+    "im Keller":"article-der",
+    "im Erdgeschoss":"article-das",
+    "im ersten Stock":"article-der",
+    "im zweiten Stock":"article-der",
+    "im dritten Stock":"article-der",
+    "im Dachgeschoss":"article-das"
+  };
+  return map[text] || "";
+}
+function updatePickupBox(){
+  pickupBox.innerHTML = selected
+    ? `Ausgewählt: <b>${selected.dataset.word || selected.textContent}</b>`
+    : `Ausgewählt: <b>kein Wort</b>`;
+}
+function makeChip(text, cat, custom=false, vi=""){
+  const x = document.createElement("span");
+  x.className = ["chip", articleClass(text), floorClass(text)].filter(Boolean).join(" ");
+  x.draggable = true;
+  x.dataset.cat = cat;
+  x.dataset.custom = custom ? "1" : "0";
+  x.dataset.word = text;
+  x.dataset.vi = vi;
+  x.id = "chip" + (++seq);
+
+  const de = document.createElement("span");
+  de.className = "de-word";
+  de.textContent = text;
+  x.appendChild(de);
+
+  const viMeaning = document.createElement("span");
+  viMeaning.className = "vi-meaning";
+  viMeaning.textContent = vi;
+  x.appendChild(viMeaning);
+
+  x.addEventListener("dragstart", e => {
+    x.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", x.id);
+  });
+
+  x.addEventListener("dragend", () => x.classList.remove("dragging"));
+
+  x.addEventListener("click", e => {
+    e.stopPropagation();
+
+    // Select a word without removing it from the word bank.
+    if(x.parentElement === bank){
+      document.querySelectorAll(".chip.selected").forEach(c => c.classList.remove("selected"));
+      selected = (selected === x) ? null : x;
+      if(selected) selected.classList.add("selected");
+      updatePickupBox();
+      return;
+    }
+
+    // A placed word can also be selected and moved to another target box.
+    document.querySelectorAll(".chip.selected").forEach(c => c.classList.remove("selected"));
+    selected = (selected === x) ? null : x;
+    if(selected) selected.classList.add("selected");
+    updatePickupBox();
+  });
+  return x;
+}
+
+function removePlaceholder(zone){
+  const p = zone.querySelector(".placeholder");
+  if(p) p.remove();
+}
+function ensurePlaceholder(zone){
+  if(!zone.querySelector(".chip") && !zone.querySelector(".placeholder")){
+    const p = document.createElement("span");
+    p.className = "placeholder";
+    p.textContent = zone.dataset.answer ? "?" : "hier einordnen";
+    zone.appendChild(p);
+  }
+}
+function placeSelected(zone){
+  if(!selected) return;
+
+  // Floor answer slots accept only one word.
+  if(zone.dataset.answer && zone.querySelector(".chip")){
+    selected.classList.remove("selected");
+    selected = null;
+    updatePickupBox();
+    return;
+  }
+
+  const oldZone = selected.parentElement && selected.parentElement.classList.contains("dropzone")
+    ? selected.parentElement
+    : null;
+
+  removePlaceholder(zone);
+  zone.appendChild(selected);
+
+  if(oldZone && oldZone !== zone) ensurePlaceholder(oldZone);
+
+  selected.classList.remove("selected");
+  selected = null;
+  updatePickupBox();
+}
+
+document.querySelectorAll(".dropzone").forEach(zone => {
+  zone.addEventListener("click", () => placeSelected(zone));
+  zone.addEventListener("dragover", e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    zone.classList.add("dragover");
+  });
+  zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+  zone.addEventListener("drop", e => {
+    e.preventDefault();
+    zone.classList.remove("dragover");
+    const id = e.dataTransfer.getData("text/plain");
+    const chip = document.getElementById(id);
+    if(!chip) return;
+    document.querySelectorAll(".chip.selected").forEach(c => c.classList.remove("selected"));
+    selected = chip;
+    placeSelected(zone);
+  });
+});
+
+bank.addEventListener("dragover", e => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+});
+bank.addEventListener("drop", e => {
+  e.preventDefault();
+  const id = e.dataTransfer.getData("text/plain");
+  const chip = document.getElementById(id);
+  if(!chip) return;
+  const oldZone = chip.parentElement && chip.parentElement.classList.contains("dropzone") ? chip.parentElement : null;
+  chip.classList.remove("selected","correct","wrong","show-translation");
+  bank.appendChild(chip);
+  if(oldZone) ensurePlaceholder(oldZone);
+  selected = null;
+  updatePickupBox();
+});
+
+function correctTargetFor(chip){
+  if(chip.dataset.cat === "stockwerke"){
+    return [...document.querySelectorAll('.dropzone[data-zone="stockwerke"][data-answer]')]
+      .find(z => z.dataset.answer === chip.dataset.word) || null;
+  }
+  return document.querySelector(`.dropzone[data-zone="${chip.dataset.cat}"]:not([data-answer])`);
+}
+
+function moveChipToCorrectTarget(chip){
+  const target = correctTargetFor(chip);
+  if(!target) return false;
+
+  if(target.dataset.answer){
+    const occupied = target.querySelector(".chip");
+    if(occupied && occupied !== chip){
+      occupied.classList.remove("selected","correct","wrong","show-translation");
+      bank.appendChild(occupied);
+    }
+  }
+
+  const oldZone = chip.parentElement && chip.parentElement.classList.contains("dropzone")
+    ? chip.parentElement
+    : null;
+  removePlaceholder(target);
+  target.appendChild(chip);
+  chip.classList.remove("selected","correct","wrong","show-translation");
+  if(oldZone && oldZone !== target) ensurePlaceholder(oldZone);
+  return true;
+}
+
+function updateHelpButton(){
+  const btn = document.getElementById("helpBtn");
+  const remaining = HELP_LIMIT - helpUsed;
+  btn.textContent = remaining > 0
+    ? `Hilfe: 1 Wort einordnen (${remaining}/${HELP_LIMIT})`
+    : `Hilfe aufgebraucht (${HELP_LIMIT}/${HELP_LIMIT})`;
+  btn.disabled = remaining <= 0;
+  btn.title = remaining > 0
+    ? `Noch ${remaining} Hilfe${remaining === 1 ? "" : "n"} verfügbar`
+    : "Maximal 5 Hilfen wurden bereits verwendet";
+}
+
+function autoHelp(){
+  if(helpUsed >= HELP_LIMIT){
+    updateHelpButton();
+    document.getElementById("score").textContent = "Maximal 5 Hilfen erlaubt.";
+    return;
+  }
+
+  const chip = selected || bank.querySelector('.chip[data-custom="0"]');
+  const helped = chip ? moveChipToCorrectTarget(chip) : false;
+  selected = null;
+  document.querySelectorAll(".dropzone").forEach(ensurePlaceholder);
+  updatePickupBox();
+
+  if(helped){
+    helpUsed++;
+    updateHelpButton();
+    const remaining = HELP_LIMIT - helpUsed;
+    document.getElementById("score").textContent = remaining > 0
+      ? `Hilfe ${helpUsed}/${HELP_LIMIT}: „${chip.dataset.word}“ wurde richtig eingeordnet · noch ${remaining}`
+      : `Hilfe ${helpUsed}/${HELP_LIMIT}: „${chip.dataset.word}“ wurde richtig eingeordnet · keine Hilfe mehr`;
+  }else{
+    document.getElementById("score").textContent = "Keine automatische Hilfe für dieses Wort verfügbar";
+  }
+}
+
+function shuffleBank(){
+  const xs = [...bank.querySelectorAll(".chip")];
+  for(let i = xs.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [xs[i], xs[j]] = [xs[j], xs[i]];
+  }
+  xs.forEach(x => bank.appendChild(x));
+}
+function resetAll(){
+  bank.innerHTML = "";
+  selected = null;
+  document.querySelectorAll(".dropzone").forEach(z => {
+    z.querySelectorAll(".chip").forEach(x => x.remove());
+    ensurePlaceholder(z);
+  });
+  vocab.forEach(([w,c,vi]) => bank.appendChild(makeChip(w,c,false,vi)));
+  shuffleBank();
+
+  // Fachwerkhaus is given as an example and starts in the correct Haus box.
+  const fachwerkhaus = [...bank.querySelectorAll(".chip")].find(
+    chip => chip.dataset.word === "das Fachwerkhaus"
+  );
+  if(fachwerkhaus) moveChipToCorrectTarget(fachwerkhaus);
+
+  document.getElementById("score").textContent = "";
+  document.getElementById("firstFloorFixed")?.classList.remove("show-translation");
+  updatePickupBox();
+}
+document.getElementById("resetBtn").onclick = resetAll;
+document.getElementById("helpBtn").onclick = autoHelp;
+updateHelpButton();
+document.getElementById("printBtn").onclick = () => window.print();
+
+document.getElementById("checkBtn").onclick = () => {
+  let right = 0, placed = 0;
+  document.querySelectorAll(".chip").forEach(x => x.classList.remove("correct","wrong","show-translation"));
+  document.getElementById("firstFloorFixed")?.classList.add("show-translation");
+  document.querySelectorAll(".dropzone").forEach(zone => {
+    zone.querySelectorAll(".chip").forEach(x => {
+      placed++;
+      const exactAnswer = zone.dataset.answer;
+      const isCorrect = exactAnswer
+        ? x.dataset.word.trim() === exactAnswer
+        : x.dataset.cat === zone.dataset.zone;
+
+      if(isCorrect){
+        x.classList.add("correct");
+        right++;
+      }else{
+        x.classList.add("wrong");
+      }
+
+      // Vietnamese meaning appears only after Prüfen and only for placed words.
+      if(x.dataset.vi){
+        x.classList.add("show-translation");
+      }
+    });
+  });
+  document.getElementById("score").textContent = `Richtig: ${right} / ${placed} platziert`;
+};
+
+document.getElementById("addBtn").onclick = () => {
+  const input = document.getElementById("ownWord");
+  const viInput = document.getElementById("ownVi");
+  const zoneId = document.getElementById("ownZone").value;
+  const text = input.value.trim();
+  const vi = viInput.value.trim();
+
+  if(!text){
+    input.focus();
+    return;
+  }
+  if(!vi){
+    viInput.focus();
+    viInput.setCustomValidity("Vui lòng nhập nghĩa tiếng Việt cho từ tự thêm.");
+    viInput.reportValidity();
+    viInput.setCustomValidity("");
+    return;
+  }
+
+  const zone = document.querySelector(`.dropzone[data-zone="${zoneId}"]`);
+  removePlaceholder(zone);
+  zone.appendChild(makeChip(text, zoneId, true, vi));
+  input.value = "";
+  viInput.value = "";
+};
+
+function drawConnectors(){
+  const mapEl = document.querySelector('.map');
+  const svg = document.querySelector('.connector-layer');
+  const centerEl = document.querySelector('.center');
+  if(!mapEl || !svg || !centerEl) return;
+
+  if(window.innerWidth < 1181){
+    svg.style.display = 'none';
+    return;
+  }
+  svg.style.display = 'block';
+
+  const mapRect = mapEl.getBoundingClientRect();
+  const centerRect = centerEl.getBoundingClientRect();
+  const width = Math.max(1, mapRect.width);
+  const height = Math.max(1, mapRect.height);
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+
+  const cx = centerRect.left - mapRect.left + centerRect.width / 2;
+  const cy = centerRect.top - mapRect.top + centerRect.height / 2;
+
+  svg.querySelectorAll('line[data-target]').forEach(line => {
+    const cls = line.dataset.target;
+    const branch = mapEl.querySelector(`.branch.${cls}`);
+    if(!branch) return;
+    const br = branch.getBoundingClientRect();
+    const bxCenter = br.left - mapRect.left + br.width / 2;
+    const byCenter = br.top - mapRect.top + br.height / 2;
+    const leftSide = bxCenter < cx;
+
+    const x1 = leftSide ? (br.right - mapRect.left) : (br.left - mapRect.left);
+    const y1 = byCenter;
+    const x2 = leftSide ? (centerRect.left - mapRect.left) : (centerRect.right - mapRect.left);
+    const y2 = cy;
+
+    line.setAttribute('x1', x1.toFixed(1));
+    line.setAttribute('y1', y1.toFixed(1));
+    line.setAttribute('x2', x2.toFixed(1));
+    line.setAttribute('y2', y2.toFixed(1));
+  });
+}
+
+window.addEventListener('resize', () => requestAnimationFrame(drawConnectors));
+document.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => requestAnimationFrame(drawConnectors)));
+if('ResizeObserver' in window){
+  const ro = new ResizeObserver(() => requestAnimationFrame(drawConnectors));
+  const mapEl = document.querySelector('.map');
+  if(mapEl) ro.observe(mapEl);
+  document.querySelectorAll('.branch,.center').forEach(el => ro.observe(el));
+}
+
+resetAll();
+requestAnimationFrame(drawConnectors);
+setTimeout(drawConnectors, 60);
+
+// Static study view for the exported PDF: fill all correct categories and show Vietnamese meanings.
+if(new URLSearchParams(window.location.search).get("pdf") === "1"){
+  [...bank.querySelectorAll('.chip[data-custom="0"]')].forEach(chip => moveChipToCorrectTarget(chip));
+  document.querySelectorAll('.dropzone .chip').forEach(chip => chip.classList.add("show-translation"));
+  document.getElementById("firstFloorFixed")?.classList.add("show-translation");
+}
+</script>
+</body>
+</html>
